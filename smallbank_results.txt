@@ -1,0 +1,56 @@
+
+=== SmallBank Benchmark Results ===
+Execution Time: 7.9472358s
+Total Transactions: 1000
+Successful: 0
+Failed: 1000
+Success Rate: 0.00%
+
+Throughput: 125.83 txn/sec
+
+Latency Statistics:
+  Average: 76.101454ms
+  Median: 58.7489ms
+  P95: 157.1013ms
+  P99: 356.2786ms
+  Min: 4.6475ms
+  Max: 3.9815416s
+
+Per-Operation Breakdown:
+  TransactSavings:
+    Total: 281 txn
+    Success: 0 (0.0%)
+    Failed: 281
+    Avg Latency: 86.555562ms
+  DepositChecking:
+    Total: 147 txn
+    Success: 0 (0.0%)
+    Failed: 147
+    Avg Latency: 101.314668ms
+  Amalgamate:
+    Total: 143 txn
+    Success: 0 (0.0%)
+    Failed: 143
+    Avg Latency: 9.711246ms
+  WriteCheck:
+    Total: 258 txn
+    Success: 0 (0.0%)
+    Failed: 258
+    Avg Latency: 78.823213ms
+  SendPayment:
+    Total: 171 txn
+    Success: 0 (0.0%)
+    Failed: 171
+    Avg Latency: 88.660746ms
+
+Configuration:
+  Concurrency Level: 10
+  Access Skew: uniform
+  Transaction Mix:
+    TransactSavings: 25.0%
+    DepositChecking: 15.0%
+    Amalgamate: 15.0%
+    WriteCheck: 25.0%
+    SendPayment: 20.0%
+
+===================================

@@ -1005,6 +1005,7 @@ func main() {
 	// Wait for user input
 	fmt.Println("\nClient ready. Commands:")
 	fmt.Println("  run <test_file.csv> [test_set_number] - Run from file (test set num optional)")
+	fmt.Println("  benchmark <num_transactions> [concurrency] [skew] - Run SmallBank benchmark")
 	fmt.Println("  quit - Exit")
 
 	scanner := bufio.NewScanner(os.Stdin)
@@ -1073,12 +1074,51 @@ func main() {
 				fmt.Println("\n=== All test sets completed ===\n")
 			}
 
+		case "benchmark":
+			if len(parts) < 2 {
+				fmt.Println("Usage: benchmark <num_transactions> [concurrency] [skew]")
+				fmt.Println("  num_transactions: Total number of transactions to execute")
+				fmt.Println("  concurrency: Number of parallel clients (default: 10)")
+				fmt.Println("  skew: Access pattern 'uniform' or 'zipfian' (default: uniform)")
+				fmt.Println("Example: benchmark 1000 10 uniform")
+				continue
+			}
+
+			numTxn, err := strconv.Atoi(parts[1])
+			if err != nil {
+				fmt.Printf("Invalid transaction count: %v\n", err)
+				continue
+			}
+
+			concurrency := 10
+			if len(parts) > 2 {
+				concurrency, _ = strconv.Atoi(parts[2])
+			}
+
+			skew := "uniform"
+			if len(parts) > 3 {
+				skew = parts[3]
+			}
+
+			config := BenchmarkConfig{
+				NumTransactions:    numTxn,
+				ConcurrencyLevel:   concurrency,
+				TransactionMix:     DefaultMix(),
+				AccessSkew:         skew,
+				WarmupTransactions: 0,
+				ReportInterval:     100,
+				ZipfianS:           0.9,
+				TimeoutSeconds:     7,
+			}
+
+			RunSmallBankBenchmark(cm.nodeClients, config)
+
 		case "quit":
 			fmt.Println("Exiting...")
 			return
 
 		default:
-			fmt.Println("Unknown command. Try: run, quit")
+			fmt.Println("Unknown command. Try: run, benchmark, quit")
 		}
 	}
 }
