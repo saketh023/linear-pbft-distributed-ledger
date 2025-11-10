@@ -1,0 +1,207 @@
+syntax = "proto3";
+
+package pbft;
+
+option go_package = "./proto";
+
+// Request types
+enum RequestType {
+  TRANSFER = 0;
+  BALANCE = 1;
+}
+
+// Client request message
+message ClientRequest {
+  string client_id = 1;
+  string sender = 2;
+  string receiver = 3;
+  int32 amount = 4;
+  RequestType request_type = 5;
+  int64 timestamp = 6;
+  string signature = 7;
+}
+
+// Pre-Prepare message
+message PrePrepare {
+  int32 view = 1;
+  int32 seq_num = 2;
+  ClientRequest request = 3;
+  string signature = 4;
+}
+
+// Prepare message
+message Prepare {
+  int32 view = 1;
+  int32 seq_num = 2;
+  string request_digest = 3;
+  int32 replica_id = 4;
+  string signature = 5;
+}
+
+// Collected Prepare messages (sent by collector)
+message CollectedPrepare {
+  int32 view = 1;
+  int32 seq_num = 2;
+  string request_digest = 3;
+  repeated Prepare prepares = 4;
+  string signature = 5;
+}
+
+// Commit message
+message Commit {
+  int32 view = 1;
+  int32 seq_num = 2;
+  string request_digest = 3;
+  int32 replica_id = 4;
+  string signature = 5;
+}
+
+// Collected Commit messages (sent by collector)
+message CollectedCommit {
+  int32 view = 1;
+  int32 seq_num = 2;
+  string request_digest = 3;
+  repeated Commit commits = 4;
+  string signature = 5;
+}
+
+// Reply message
+message Reply {
+  int32 view = 1;
+  int32 replica_id = 2;
+  string client_id = 3;
+  bool success = 4;
+  int32 balance = 5;
+  string message = 6;
+  string signature = 7;
+}
+
+// View-Change message
+message ViewChange {
+  int32 new_view = 1;
+  int32 replica_id = 2;
+  repeated PreparedRequest prepared = 3;
+  repeated ClientRequest pending = 4; // Unprepared pending requests
+  bytes signature = 5;
+}
+
+// Prepared request info for view-change
+message PreparedRequest {
+  int32 seq_num = 1;
+  string request_digest = 2;
+  int32 view = 3;
+}
+
+// New-View message
+message NewView {
+  int32 new_view = 1;
+  repeated ViewChange view_changes = 2;
+  repeated PrePrepare pre_prepares = 3;
+  bytes signature = 4;
+}
+
+// Generic message wrapper
+message Message {
+  oneof payload {
+    ClientRequest client_request = 1;
+    PrePrepare pre_prepare = 2;
+    Prepare prepare = 3;
+    CollectedPrepare collected_prepare = 4;
+    Commit commit = 5;
+    CollectedCommit collected_commit = 6;
+    Reply reply = 7;
+    ViewChange view_change = 8;
+    NewView new_view = 9;
+  }
+}
+
+// RPC service definitions
+service PBFTService {
+  rpc SendClientRequest(ClientRequest) returns (Reply);
+  rpc SendPrePrepare(PrePrepare) returns (Empty);
+  rpc SendPrepare(Prepare) returns (Empty);
+  rpc SendCollectedPrepare(CollectedPrepare) returns (Empty);
+  rpc SendCommit(Commit) returns (Empty);
+  rpc SendCollectedCommit(CollectedCommit) returns (Empty);
+  rpc SendViewChange(ViewChange) returns (Empty);
+  rpc SendNewView(NewView) returns (Empty);
+  
+  // Debug and inspection RPCs
+  rpc PrintLog(NodeRequest) returns (LogResponse);
+  rpc PrintDB(NodeRequest) returns (DBResponse);
+  rpc PrintStatus(StatusRequest) returns (StatusResponse);
+  rpc PrintView(NodeRequest) returns (ViewResponse);
+  rpc ResetNode(NodeRequest) returns (Empty);
+  rpc SetByzantineNode(ByzantineConfig) returns (Empty);
+  rpc SetNodeLiveness(LivenessConfig) returns (Empty);
+}
+
+// Client service for receiving replies from replicas
+service ClientService {
+  rpc SendReply(Reply) returns (Empty);
+}
+
+message Empty {}
+
+// Request/Response messages for debug functions
+message NodeRequest {
+  int32 node_id = 1;
+}
+
+message StatusRequest {
+  int32 node_id = 1;
+  int32 seq_num = 2;
+}
+
+message LogEntry {
+  int32 seq_num = 1;
+  int32 view = 2;
+  string status = 3;
+  string request_type = 4;
+  string sender = 5;
+  string receiver = 6;
+  int32 amount = 7;
+  string execution_result = 8; // "success", "failed", or empty if not executed
+}
+
+message LogResponse {
+  int32 node_id = 1;
+  repeated LogEntry entries = 2;
+}
+
+message DBEntry {
+  string client_id = 1;
+  int32 balance = 2;
+}
+
+message DBResponse {
+  int32 node_id = 1;
+  repeated DBEntry entries = 2;
+}
+
+message NodeStatus {
+  int32 node_id = 1;
+  string status = 2;
+}
+
+message StatusResponse {
+  int32 seq_num = 1;
+  repeated NodeStatus node_statuses = 2;
+}
+
+message ViewResponse {
+  int32 node_id = 1;
+  repeated NewView new_views = 2;
+}
+
+message ByzantineConfig {
+  int32 node_id = 1;
+  string attack_type = 2;
+  repeated int32 dark_targets = 3;
+  repeated int32 equivoc_targets = 4;
+}
+
+message LivenessConfig {
+  int32 node_id = 1;
+  bool is_live = 2; // Whether this node is in LiveNodes list
+}
